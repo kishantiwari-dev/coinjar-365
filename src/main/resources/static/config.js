@@ -3,4 +3,4 @@
 window.COINJAR_API_BASE = "";
 
 // Set your exact LinkedIn profile URL (e.g. "https://www.linkedin.com/in/your-handle/")
-window.COINJAR_LINKEDIN_URL = "";
+window.COINJAR_LINKEDIN_URL = "https://www.linkedin.com/in/kishan-tiwari-1891b9372/";
