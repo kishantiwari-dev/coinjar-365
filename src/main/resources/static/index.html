@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#ff7a18" />
+  <meta name="description" content="Cut day 1–365, drop that exact coin into your animated savings jar, and see what you can buy live!" />
+  <title>CoinJar 365 — Cut a Day, Fill the Jar</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff7a18'/%3E%3Cstop offset='1' stop-color='%23ff4d79'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ccircle cx='32' cy='32' r='19' fill='%23ffd84d' stroke='%23fff' stroke-width='3'/%3E%3Ctext x='32' y='38' font-family='system-ui,sans-serif' font-size='14' font-weight='900' fill='%23231238' text-anchor='middle'%3E365%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Ambient Background Orbs -->
+  <div class="bg-orb orb-1" aria-hidden="true"></div>
+  <div class="bg-orb orb-2" aria-hidden="true"></div>
+  <div class="bg-orb orb-3" aria-hidden="true"></div>
+
+  <!-- Confetti & Flying Coins Layer -->
+  <canvas id="confettiCanvas"></canvas>
+  <div id="coinFlightLayer" class="coin-flight-layer" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar no-print">
+      <div class="brand">
+        <div class="brand-badge">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="9.5" fill="url(#coinBrandGrad)" stroke="rgba(255,255,255,0.65)" stroke-width="1.4"/>
+            <text x="12" y="15.5" text-anchor="middle" font-size="9.5" font-weight="900" fill="#2b1238">₹</text>
+            <defs>
+              <linearGradient id="coinBrandGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#ffe066"/>
+                <stop offset="100%" stop-color="#ff8a00"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div class="brand-copy">
+          <div class="title-line">
+            <h1 id="challengeTitle" class="brand-title">CoinJar 365</h1>
+            <span id="syncPill" class="sync-pill">Connecting…</span>
+          </div>
+          <p class="brand-sub">Har din ka number = wahi exact coin jar mein! Fixed goal: <strong>₹66,795</strong></p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="soundToggleBtn" class="icon-btn" title="Toggle coin sound" aria-label="Toggle sound">
+          <svg id="soundOnIcon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg id="soundOffIcon" class="hidden" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+        <button id="themeToggleBtn" class="icon-btn" title="Switch Berry Dark / Sunset Light" aria-label="Toggle theme">
+          <svg id="sunIcon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+          <svg id="moonIcon" class="hidden" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+        <button id="openSettingsBtn" class="btn btn-soft">Settings &amp; Backup</button>
+      </div>
+    </header>
+
+    <div id="errorBanner" class="error-banner hidden no-print"></div>
+
+    <!-- Main Split Stage -->
+    <div class="split-layout">
+      <!-- LEFT HERO: ANIMATED GLASS COIN JAR -->
+      <aside class="jar-panel">
+        <div class="jar-stage" id="jarStage">
+          <!-- Floating +₹N badge -->
+          <div id="jarFloatPop" class="jar-float-pop" aria-hidden="true"></div>
+
+          <!-- Animated Glass Savings Jar SVG -->
+          <svg id="savingsJarSvg" class="jar-svg" viewBox="0 0 240 275" role="img" aria-label="Animated savings jar">
+            <defs>
+              <clipPath id="jarInnerClip">
+                <path d="M62 72 Q40 82 38 118 L36 218 Q36 250 76 252 L164 252 Q204 250 204 218 L202 118 Q200 82 178 72 Z"/>
+              </clipPath>
+              <linearGradient id="goldLiquidGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#ffe57f"/>
+                <stop offset="35%" stop-color="#ffb703"/>
+                <stop offset="100%" stop-color="#fb5607"/>
+              </linearGradient>
+              <linearGradient id="lidGrad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#b45309"/>
+                <stop offset="30%" stop-color="#ffd166"/>
+                <stop offset="70%" stop-color="#f59e0b"/>
+                <stop offset="100%" stop-color="#92400e"/>
+              </linearGradient>
+              <linearGradient id="glassTintGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#c4b5fd" stop-opacity="0.28"/>
+                <stop offset="50%" stop-color="#ffffff" stop-opacity="0.06"/>
+                <stop offset="100%" stop-color="#ff4d79" stop-opacity="0.16"/>
+              </linearGradient>
+              <linearGradient id="coinShine" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#fff3b0"/>
+                <stop offset="55%" stop-color="#ffb800"/>
+                <stop offset="100%" stop-color="#e85d04"/>
+              </linearGradient>
+            </defs>
+
+            <!-- Soft shadow beneath jar -->
+            <ellipse cx="120" cy="262" rx="76" ry="9" fill="rgba(0,0,0,0.28)"/>
+
+            <!-- Jar Lid (animated on coin drop) -->
+            <g id="jarLidGroup" class="jar-lid">
+              <rect x="66" y="28" width="108" height="22" rx="8" fill="url(#lidGrad)" stroke="rgba(255,255,255,0.45)" stroke-width="1.5"/>
+              <rect x="74" y="21" width="92" height="9" rx="4.5" fill="url(#lidGrad)" opacity="0.9"/>
+              <!-- Coin slot on lid -->
+              <rect x="96" y="24" width="48" height="3.5" rx="2" fill="#3a1c0a" opacity="0.78"/>
+              <line x1="76" y1="36" x2="164" y2="36" stroke="rgba(255,255,255,0.35)" stroke-width="2" stroke-linecap="round"/>
+            </g>
+
+            <!-- Jar Neck -->
+            <path d="M68 50 L172 50 L178 72 L62 72 Z" fill="url(#glassTintGrad)" stroke="rgba(255,255,255,0.38)" stroke-width="2"/>
+
+            <!-- Jar Body Back Glass -->
+            <path d="M62 72 Q40 82 38 118 L36 218 Q36 250 76 252 L164 252 Q204 250 204 218 L202 118 Q200 82 178 72 Z"
+                  fill="url(#glassTintGrad)" stroke="rgba(255,255,255,0.42)" stroke-width="2.2"/>
+
+            <!-- Live Gold Fill & Stacked Coins (Clipped to Jar Interior) -->
+            <g clip-path="url(#jarInnerClip)">
+              <!-- Rising wave fill -->
+              <g id="jarFillGroup" transform="translate(0, 252)">
+                <path class="jar-wave" d="M0 0 Q30 -8 60 0 T120 0 T180 0 T240 0 T300 0 L300 260 L0 260 Z" fill="url(#goldLiquidGrad)" opacity="0.94"/>
+                <path class="jar-wave-back" d="M0 3 Q30 10 60 3 T120 3 T180 3 T240 3 T300 3 L300 260 L0 260 Z" fill="#ffd166" opacity="0.38"/>
+              </g>
+              <!-- Decorative stacked coins rendered dynamically inside jar -->
+              <g id="jarCoinsGroup"></g>
+              <!-- Subtle floating bubbles/sparkles inside jar -->
+              <circle class="sparkle s1" cx="76" cy="215" r="3" fill="#fff7d6" opacity="0.7"/>
+              <circle class="sparkle s2" cx="158" cy="195" r="2.5" fill="#fff7d6" opacity="0.65"/>
+              <circle class="sparkle s3" cx="118" cy="230" r="3.2" fill="#ffe066" opacity="0.6"/>
+              <circle class="sparkle s4" cx="92" cy="175" r="2" fill="#ffffff" opacity="0.55"/>
+            </g>
+
+            <!-- Specular Glass Highlights -->
+            <path d="M56 102 Q50 120 50 198" fill="none" stroke="rgba(255,255,255,0.42)" stroke-width="6" stroke-linecap="round"/>
+            <path d="M62 214 Q62 222 65 227" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="4" stroke-linecap="round"/>
+            <path d="M185 104 Q190 122 190 176" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="3.5" stroke-linecap="round"/>
+
+            <!-- Splash Ring on Coin Drop -->
+            <ellipse id="jarSplashRing" cx="120" cy="78" rx="18" ry="6" fill="none" stroke="#ffe066" stroke-width="3" opacity="0"/>
+
+            <!-- Jar Front Outline -->
+            <path d="M62 72 Q40 82 38 118 L36 218 Q36 250 76 252 L164 252 Q204 250 204 218 L202 118 Q200 82 178 72 Z"
+                  fill="none" stroke="rgba(255,255,255,0.52)" stroke-width="2.2"/>
+          </svg>
+
+          <!-- Jar Readout -->
+          <div class="jar-total-wrap">
+            <div class="jar-total-label">Total In Your Jar</div>
+            <div id="jarTotalValue" class="jar-total tabular">₹0</div>
+            <div class="jar-goal-line tabular">
+              <span>Goal <strong id="jarGoalValue">₹66,795</strong></span>
+              <span class="dot-sep">•</span>
+              <span id="jarPctValue">0.0% full</span>
+            </div>
+            <div class="jar-bar-track">
+              <div id="jarBarFill" class="jar-bar-fill" style="width:0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Next Unlock Spotlight -->
+        <div id="nextUnlockCard" class="spotlight-card">
+          <div id="nextUnlockIcon" class="spotlight-icon">🍿</div>
+          <div class="spotlight-copy">
+            <div id="nextUnlockTitle" class="spotlight-title">Next: Kurkure Pack</div>
+            <div id="nextUnlockSub" class="spotlight-sub tabular">Just ₹10 more to unlock!</div>
+            <div class="mini-track"><div id="nextUnlockBar" class="mini-fill" style="width:0%"></div></div>
+          </div>
+        </div>
+
+        <!-- Compact 2x2 Stats -->
+        <div class="mini-stats">
+          <div class="mini-stat">
+            <span class="mini-stat-label">Days Cut</span>
+            <strong id="statCut" class="tabular">0 / 365</strong>
+          </div>
+          <div class="mini-stat">
+            <span class="mini-stat-label">Days Left</span>
+            <strong id="statLeft" class="tabular">365</strong>
+          </div>
+          <div class="mini-stat">
+            <span class="mini-stat-label">Streak</span>
+            <strong id="statStreak" class="tabular">0 days</strong>
+          </div>
+          <div class="mini-stat">
+            <span class="mini-stat-label">Avg Coin</span>
+            <strong id="statAvg" class="tabular">₹0</strong>
+          </div>
+        </div>
+
+        <!-- Spin Lucky Day CTA -->
+        <div class="spin-box">
+          <button id="spinBtn" class="btn btn-cta full-w">
+            <span id="spinBtnText">🎲 Spin Lucky Day</span>
+          </button>
+          <div id="spinResultRow" class="spin-result hidden">
+            <span id="spinWinnerLabel" class="tabular">Day #—</span>
+            <button id="spinDropBtn" class="btn btn-gold">Drop Coin!</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- RIGHT STAGE -->
+      <main class="main-stage">
+        <!-- Pill Tabs -->
+        <nav class="pill-tabs no-print" role="tablist">
+          <button class="pill-tab active" data-tab="board" role="tab" aria-selected="true">365 Board</button>
+          <button class="pill-tab" data-tab="rewards" role="tab" aria-selected="false">Can Buy Live <span id="unlockedBadge" class="tab-count tabular">0</span></button>
+          <button class="pill-tab" data-tab="journey" role="tab" aria-selected="false">Graph &amp; Badges</button>
+          <button class="pill-tab" data-tab="log" role="tab" aria-selected="false">Cut Log <span id="logBadge" class="tab-count tabular">0</span></button>
+        </nav>
+
+        <!-- TAB 1: 365 BOARD -->
+        <section id="tab-board" class="stage-section">
+          <!-- Live Purchase Power Ribbon -->
+          <div class="buy-ribbon" id="buyRibbon" role="button" tabindex="0" title="Click to view all rewards">
+            <div class="ribbon-head">
+              <span class="ribbon-label">🛍️ Can Buy Right Now</span>
+              <span class="ribbon-link">See all 16 →</span>
+            </div>
+            <div id="ribbonChips" class="ribbon-chips"></div>
+          </div>
+
+          <!-- Controls -->
+          <div class="controls-bar no-print">
+            <div class="chip-group">
+              <button class="chip active" data-filter="all">All (365)</button>
+              <button class="chip" data-filter="left">Left</button>
+              <button class="chip" data-filter="cut">Cut</button>
+              <button id="moreFiltersBtn" class="chip mobile-only">Range ▾</button>
+            </div>
+
+            <div id="secondaryControls" class="secondary-group mobile-collapsed">
+              <select id="rangeFilter" aria-label="Filter day range">
+                <option value="all">Days 1–365</option>
+                <option value="1-100">₹1–100 Coins</option>
+                <option value="101-200">₹101–200 Coins</option>
+                <option value="201-300">₹201–300 Coins</option>
+                <option value="301-365">₹301–365 VIP</option>
+              </select>
+              <input id="jumpInput" class="jump-input tabular" type="number" min="1" max="365" placeholder="Jump #" aria-label="Jump to day number" />
+            </div>
+          </div>
+
+          <!-- Rule Reminder + Tier Legend -->
+          <div class="tier-legend no-print">
+            <div class="legend-left">
+              <span class="tier-pill t1">1–100</span>
+              <span class="tier-pill t2">101–200</span>
+              <span class="tier-pill t3">201–300</span>
+              <span class="tier-pill t4">301–365</span>
+              <span class="tier-pill tcut">✂ Cut</span>
+            </div>
+            <span id="gridCountHint" class="tabular">1 tap = drop exact ₹ day coin</span>
+          </div>
+
+          <!-- 1 to 365 Grid -->
+          <div id="gridContainer" class="coin-grid" aria-label="365 day saving board"></div>
+
+          <div id="emptyGridState" class="card empty-box hidden">
+            Is filter mein koi day nahi mila. <button id="clearFiltersBtn" class="link-btn">Filters clear karo</button>
+          </div>
+        </section>
+
+        <!-- TAB 2: WHAT I CAN BUY LIVE -->
+        <section id="tab-rewards" class="stage-section hidden">
+          <div class="rewards-hero card">
+            <div>
+              <h2 id="rewardsHeroTitle">What You Can Buy Right Now</h2>
+              <p id="rewardsHeroSub" class="muted-sm">Cut a day coin to unlock snacks, treats, gadgets, and trips live!</p>
+            </div>
+            <div class="chip-group">
+              <button class="chip active" data-reward-filter="all">All (16)</button>
+              <button class="chip" data-reward-filter="unlocked">Unlocked</button>
+              <button class="chip" data-reward-filter="locked">Next Up</button>
+            </div>
+          </div>
+
+          <div id="rewardsGrid" class="rewards-grid"></div>
+        </section>
+
+        <!-- TAB 3: GRAPH & BADGES -->
+        <section id="tab-journey" class="stage-section hidden">
+          <div class="card panel">
+            <div class="row-between">
+              <div>
+                <h2>Jar Growth Curve</h2>
+                <p class="muted-sm">Aapki jar balance vs full ₹66,795 target pace</p>
+              </div>
+              <div class="chart-legend">
+                <span><i class="dot-gold"></i>In Jar</span>
+                <span><i class="dot-dash"></i>Goal Pace</span>
+              </div>
+            </div>
+            <div id="trendChartWrap" class="chart-wrap"></div>
+          </div>
+
+          <div class="two-col">
+            <div class="card panel">
+              <h2>Range Progress</h2>
+              <p class="muted-sm">Har coin tier mein kitne days cut hue</p>
+              <div id="bandBreakdown" class="band-list"></div>
+            </div>
+            <div class="card panel">
+              <h2>Achievement Badges</h2>
+              <p class="muted-sm">Jar bharte jao, badges unlock karte jao</p>
+              <div id="milestonesList" class="badge-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4: CUT LOG -->
+        <section id="tab-log" class="stage-section hidden">
+          <div class="row-between">
+            <input id="historySearch" class="search-input" type="text" placeholder="Search day # or note…" />
+            <span id="historySummary" class="muted-sm tabular">0 coins dropped</span>
+          </div>
+          <div id="historyList" class="log-list"></div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Author Footer -->
+    <footer class="app-footer no-print">
+      <div class="footer-inner">
+        <div class="footer-credit">
+          <span>Crafted by</span>
+          <strong class="footer-name">Kishan Tiwari</strong>
+          <span class="dot-sep">•</span>
+          <span class="muted-sm">Java 21 &amp; Spring Boot</span>
+        </div>
+        <div class="footer-links">
+          <a href="https://github.com/kishantiwari-dev" target="_blank" rel="noopener noreferrer" class="footer-link" aria-label="Kishan Tiwari on GitHub">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.11.78-.25.78-.55 0-.27-.01-1.17-.02-2.12-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.04 11.04 0 0 1 5.79 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.06.78 2.13 0 1.54-.01 2.78-.01 3.16 0 .31.21.67.79.55A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/>
+            </svg>
+            <span>GitHub</span>
+          </a>
+          <a id="linkedinFooterLink" href="#" target="_blank" rel="noopener noreferrer" class="footer-link linkedin hidden" aria-label="Kishan Tiwari on LinkedIn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/>
+            </svg>
+            <span>LinkedIn</span>
+          </a>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Cut Day Detail Modal (NO amount input!) -->
+  <div id="dayModal" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="dayModalTitle">
+    <div class="modal">
+      <div class="row-between">
+        <div>
+          <span class="modal-tag">Saved Coin • Fixed Value</span>
+          <h3 id="dayModalTitle" class="modal-title">Day #1</h3>
+        </div>
+        <button id="closeDayModalBtn" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-coin-display">
+        <div class="mini-gold-coin tabular" id="dayModalCoin">₹1</div>
+        <div>
+          <div class="modal-coin-main" id="dayModalSummary">Added ₹1 to your jar</div>
+          <div class="muted-sm" id="dayModalMeta">Cut date</div>
+        </div>
+      </div>
+      <form id="dayNoteForm" class="stack-sm">
+        <label class="field">
+          <span>Date</span>
+          <input id="dayDateInput" type="date" />
+        </label>
+        <label class="field">
+          <span>Optional Note</span>
+          <input id="dayNoteInput" type="text" maxlength="80" placeholder="e.g. Evening saving!" />
+        </label>
+        <div class="row-between" style="padding-top:6px;">
+          <button id="dayUncutBtn" type="button" class="btn btn-danger-soft">Take Coin Out (Uncut)</button>
+          <div class="btn-row">
+            <button id="cancelDayModalBtn" type="button" class="btn btn-ghost">Close</button>
+            <button type="submit" class="btn btn-cta">Save Note</button>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <!-- Author Footer -->
+    <footer class="app-footer no-print">
+      <div class="footer-inner">
+        <div class="footer-credit">
+          <span>Crafted by</span>
+          <strong class="footer-name">Kishan Tiwari</strong>
+          <span class="dot-sep">•</span>
+          <span class="muted-sm">Java 21 &amp; Spring Boot</span>
+        </div>
+        <div class="footer-links">
+          <a href="https://github.com/kishantiwari-dev" target="_blank" rel="noopener noreferrer" class="footer-link" aria-label="Kishan Tiwari on GitHub">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.11.78-.25.78-.55 0-.27-.01-1.17-.02-2.12-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.04 11.04 0 0 1 5.79 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.06.78 2.13 0 1.54-.01 2.78-.01 3.16 0 .31.21.67.79.55A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/>
+            </svg>
+            <span>GitHub</span>
+          </a>
+          <a id="linkedinFooterLink" href="#" target="_blank" rel="noopener noreferrer" class="footer-link linkedin hidden" aria-label="Kishan Tiwari on LinkedIn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/>
+            </svg>
+            <span>LinkedIn</span>
+          </a>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Settings & Backup Modal -->
+  <div id="settingsModal" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="modal modal-wide">
+      <div class="row-between">
+        <div>
+          <span class="modal-tag">Challenge &amp; Data</span>
+          <h3 id="settingsModalTitle" class="modal-title">Settings &amp; Backup</h3>
+        </div>
+        <button id="closeSettingsBtn" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+
+      <div class="stack-sm">
+        <label class="field">
+          <span>Jar Title</span>
+          <input id="settingTitle" type="text" maxlength="80" />
+        </label>
+        <div class="field-2">
+          <label class="field">
+            <span>Currency Symbol</span>
+            <select id="settingCurrency">
+              <option value="₹">₹ (INR)</option>
+              <option value="$">$ (USD)</option>
+              <option value="€">€ (EUR)</option>
+              <option value="£">£ (GBP)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Start Date</span>
+            <input id="settingStartDate" type="date" />
+          </label>
+        </div>
+        <div class="rule-callout">
+          🔒 <strong>Rule Locked:</strong> Amount manually change nahi hota — Day <code>N</code> cut karne par exact <code>N</code> hi jar mein add hota hai (Total goal fixed: <strong>₹66,795</strong>).
+        </div>
+        <button id="saveSettingsBtn" class="btn btn-cta">Save Settings</button>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="stack-sm">
+        <div class="field">
+          <span>Your Private Jar Sync Code</span>
+          <div class="sync-row">
+            <input id="jarIdDisplay" type="text" readonly class="tabular" />
+            <button id="copyJarIdBtn" type="button" class="btn btn-soft">Copy</button>
+          </div>
+          <span class="muted-sm">Every user starts from ₹0 with their own private jar. Save this code to open the same jar on another device.</span>
+        </div>
+        <div class="sync-row">
+          <input id="switchJarInput" type="text" placeholder="Paste another Jar Sync Code…" maxlength="64" />
+          <button id="switchJarBtn" type="button" class="btn btn-ghost">Switch</button>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="stack-sm">
+        <div class="muted-sm">Synced privately with Spring Boot server + browser backup mirror (safe even after server restarts).</div>
+        <div class="chip-group">
+          <a id="exportJsonLink" href="/api/savings/export/json" class="btn btn-ghost" style="text-decoration:none;">Export JSON</a>
+          <a id="exportCsvLink" href="/api/savings/export/csv" class="btn btn-ghost" style="text-decoration:none;">Export CSV</a>
+          <label class="btn btn-ghost file-btn">
+            Import JSON
+            <input id="importJsonInput" type="file" accept="application/json,.json" class="hidden" />
+          </label>
+          <button id="printChartBtn" class="btn btn-ghost">Print Chart</button>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="stack-sm">
+        <div style="font-size:12px;font-weight:700;color:var(--coral);">Danger Zone</div>
+        <div id="resetStep1">
+          <button id="resetInitBtn" class="btn btn-danger-soft">Empty Jar (Reset All 365)</button>
+        </div>
+        <div id="resetStep2" class="hidden chip-group">
+          <span style="font-size:12px;font-weight:700;color:var(--coral);">Pakka saare coins hata dein?</span>
+          <button id="resetConfirmBtn" class="btn btn-danger">Yes, Empty Jar</button>
+          <button id="resetCancelBtn" class="btn btn-ghost">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Author Footer -->
+    <footer class="app-footer no-print">
+      <div class="footer-inner">
+        <div class="footer-credit">
+          <span>Crafted by</span>
+          <strong class="footer-name">Kishan Tiwari</strong>
+          <span class="dot-sep">•</span>
+          <span class="muted-sm">Java 21 &amp; Spring Boot</span>
+        </div>
+        <div class="footer-links">
+          <a href="https://github.com/kishantiwari-dev" target="_blank" rel="noopener noreferrer" class="footer-link" aria-label="Kishan Tiwari on GitHub">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.11.78-.25.78-.55 0-.27-.01-1.17-.02-2.12-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.04 11.04 0 0 1 5.79 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.06.78 2.13 0 1.54-.01 2.78-.01 3.16 0 .31.21.67.79.55A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/>
+            </svg>
+            <span>GitHub</span>
+          </a>
+          <a id="linkedinFooterLink" href="#" target="_blank" rel="noopener noreferrer" class="footer-link linkedin hidden" aria-label="Kishan Tiwari on LinkedIn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/>
+            </svg>
+            <span>LinkedIn</span>
+          </a>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden no-print">
+    <span id="toastText"></span>
+    <button id="toastUndoBtn" class="toast-undo hidden">Undo</button>
+  </div>
+
+  <script src="/config.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

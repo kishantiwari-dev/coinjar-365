@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: coinjar-365-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: SAVINGS_DATA_DIR
+        value: /app/data/jars
+      - key: CORS_ALLOWED_ORIGINS
+        value: https://*.vercel.app,http://localhost:*,http://127.0.0.1:*
