@@ -36,6 +36,106 @@
   }
 
   let jarId = getOrCreateJarId();
+  let localOnlyMode = false;
+
+  const REWARD_CATALOG = [
+    { id: 'kurkure', name: 'Kurkure Pack', icon: '🍿', category: 'Snacks', price: 10 },
+    { id: 'dairymilk', name: 'Dairy Milk', icon: '🍫', category: 'Snacks', price: 20 },
+    { id: 'chai_maggi', name: 'Chai & Maggi', icon: '☕', category: 'Snacks', price: 40 },
+    { id: 'icecream', name: 'Cone Ice Cream', icon: '🍦', category: 'Snacks', price: 60 },
+    { id: 'momos', name: 'Momos Feast', icon: '🥟', category: 'Food', price: 120 },
+    { id: 'movie', name: 'Movie Ticket', icon: '🎬', category: 'Fun', price: 250 },
+    { id: 'pizza', name: 'Pizza Night', icon: '🍕', category: 'Food', price: 499 },
+    { id: 'tshirt', name: 'Fresh T-Shirt', icon: '👕', category: 'Style', price: 899 },
+    { id: 'earbuds', name: 'Wireless Earbuds', icon: '🎧', category: 'Tech', price: 1500 },
+    { id: 'sneakers', name: 'Sneakers Pair', icon: '👟', category: 'Style', price: 2999 },
+    { id: 'smartwatch', name: 'Smartwatch', icon: '⌚', category: 'Tech', price: 5000 },
+    { id: 'trip', name: 'Weekend Trip', icon: '🏖️', category: 'Travel', price: 10000 },
+    { id: 'phone', name: 'New Smartphone', icon: '📱', category: 'Tech', price: 20000 },
+    { id: 'tablet', name: 'Tablet / Console', icon: '🎮', category: 'Dream', price: 35000 },
+    { id: 'laptop', name: 'Laptop Upgrade', icon: '💻', category: 'Dream', price: 50000 },
+    { id: 'fulljar', name: 'Dream Goal Fund', icon: '🏆', category: 'Dream', price: CLASSIC_GOAL }
+  ];
+
+  const BAND_DEFS = [[1,50],[51,100],[101,150],[151,200],[201,250],[251,300],[301,365]];
+
+  function computeLocalSummary(d) {
+    const entries = d.entries || {};
+    let cutCount = 0;
+    let totalSaved = 0;
+    const dates = new Set();
+    const daily = {};
+    Object.keys(entries).forEach((k) => {
+      const n = Number(k);
+      if (!Number.isInteger(n) || n < 1 || n > TOTAL_BOXES || !entries[k]) return;
+      cutCount++;
+      totalSaved += n;
+      const dt = entries[k].date || todayISO();
+      dates.add(dt);
+      daily[dt] = (daily[dt] || 0) + n;
+    });
+    const remainingGoal = Math.max(0, CLASSIC_GOAL - totalSaved);
+    const avg = cutCount > 0 ? totalSaved / cutCount : 0;
+    const boxPct = Math.round((cutCount * 1000) / TOTAL_BOXES) / 10;
+    const goalPct = Math.round(Math.min(100, (totalSaved * 100) / CLASSIC_GOAL) * 10) / 10;
+
+    let streak = 0;
+    const cur = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    const isoOf = (dt) => dt.getFullYear() + '-' + pad(dt.getMonth() + 1) + '-' + pad(dt.getDate());
+    if (!dates.has(isoOf(cur))) cur.setDate(cur.getDate() - 1);
+    while (dates.has(isoOf(cur))) { streak++; cur.setDate(cur.getDate() - 1); }
+
+    const bands = BAND_DEFS.map(([lo, hi]) => {
+      let c = 0, s = 0;
+      for (let i = lo; i <= hi; i++) if (entries[String(i)]) { c++; s += i; }
+      return { start: lo, end: hi, total: hi - lo + 1, cut: c, saved: s };
+    });
+    let running = 0;
+    const curve = Object.keys(daily).sort().map((dt) => {
+      running += daily[dt];
+      return { date: dt, cumulativeTotal: running };
+    });
+    const rewards = REWARD_CATALOG.map((r) => {
+      const unlocked = totalSaved >= r.price;
+      return {
+        id: r.id, name: r.name, icon: r.icon, category: r.category, price: r.price,
+        unlocked,
+        quantity: unlocked ? Math.floor(totalSaved / r.price) : 0,
+        amountNeeded: unlocked ? 0 : r.price - totalSaved,
+        progressPct: Math.min(100, Math.round((totalSaved * 100) / r.price))
+      };
+    });
+    const ms = (id, label, description, unlocked, curVal, target) => ({
+      id, label, description, unlocked,
+      progressPct: Math.min(100, Math.round((curVal / target) * 100))
+    });
+    const milestones = [
+      ms('first', 'First Coin!', 'Jar mein pehla coin gira!', cutCount >= 1, cutCount, 1),
+      ms('k1', '₹1,000 Club', 'Pehla hazaar complete!', totalSaved >= 1000, totalSaved, 1000),
+      ms('streak7', '7-Day Streak', 'Lagatar 1 hafta coin drop!', streak >= 7, streak, 7),
+      ms('b50', '50 Days Cut', 'Solid habit ban chuki hai!', cutCount >= 50, cutCount, 50),
+      ms('k10', '₹10,000 Milestone', 'Weekend trip unlocked!', totalSaved >= 10000, totalSaved, 10000),
+      ms('half', 'Halfway (183 Days)', 'Aadha saal complete!', cutCount >= 183, cutCount, 183),
+      ms('b300', '300 Days Club', 'Bas aakhiri padav bacha hai.', cutCount >= 300, cutCount, 300),
+      ms('full', 'Full Jar (₹66,795)!', 'Poora 365-day challenge champion!', cutCount >= 365, cutCount, 365)
+    ];
+    return {
+      totalBoxes: TOTAL_BOXES, cutCount, remainingCount: TOTAL_BOXES - cutCount,
+      totalSaved, goal: CLASSIC_GOAL, remainingGoal, averagePerCut: avg,
+      boxProgressPct: boxPct, goalProgressPct: goalPct, streakDays: streak,
+      challengeDay: 1, bands, milestones, curve, rewards
+    };
+  }
+
+  function applyLocalState(skipSave) {
+    if (!skipSave) saveLocalMirror(data);
+    summary = computeLocalSummary(data);
+    setSync(true, 'Private Jar');
+    showError('');
+    updateExportLinks();
+    renderAll();
+  }
 
   function mirrorKey(id) { return MIRROR_PREFIX + id; }
 
@@ -418,6 +518,7 @@
     try {
       const res = await apiFetch('/api/savings', { method: 'GET' });
       clearTimeout(wakeTimer);
+      localOnlyMode = false;
       const local = readLocalMirror();
       const serverEmpty = !res.summary || res.summary.cutCount === 0;
       const localHasEntries = local && local.entries && Object.keys(local.entries).length > 0;
@@ -439,8 +540,16 @@
       applyServerState(res);
     } catch (err) {
       clearTimeout(wakeTimer);
-      setSync(false, 'Offline');
-      showError('Backend se connect nahi ho paya: ' + err.message);
+      // Graceful standalone private jar mode if Render backend isn't linked yet
+      localOnlyMode = true;
+      const local = readLocalMirror();
+      if (local && local.entries) {
+        data = {
+          settings: Object.assign({ title: 'CoinJar 365', currency: '₹', goal: CLASSIC_GOAL, startDate: todayISO(), sound: true }, local.settings || {}),
+          entries: local.entries
+        };
+      }
+      applyLocalState(true);
     }
   }
 
@@ -703,12 +812,24 @@
 
   // Server Mutations — STRICT: NO custom amount ever sent or accepted!
   async function cutDayOnServer(day, sourceEl, date, note, skipAnim) {
-    const prevSummary = summary;
+    const prevSummary = summary || computeLocalSummary(data);
+    if (!skipAnim) {
+      launchCoinToJar(sourceEl, day);
+      playCoinSound(false);
+    }
+    if (localOnlyMode) {
+      const key = String(day);
+      const prev = data.entries[key] ? Object.assign({}, data.entries[key]) : null;
+      data.entries[key] = { amount: day, date: date || todayISO(), note: (note || '').trim().slice(0, 80), updatedAt: Date.now() };
+      justCutBox = day; pickedBox = null;
+      applyLocalState(false);
+      if (!skipAnim) celebrateMilestone(prevSummary, summary);
+      showToast(prev ? ('Day #' + day + ' note updated!') : ('Day #' + day + ' cut • +' + fmtMoney(day) + ' dropped in jar!'), prev ? null : async () => {
+        await uncutDayOnServer(day, true);
+      });
+      return;
+    }
     try {
-      if (!skipAnim) {
-        launchCoinToJar(sourceEl, day);
-        playCoinSound(false);
-      }
       const res = await apiFetch('/api/savings/boxes/' + day, {
         method: 'PUT',
         body: JSON.stringify({ date: date || todayISO(), note: note || '' })
@@ -731,6 +852,20 @@
   }
 
   async function uncutDayOnServer(day, silent) {
+    if (localOnlyMode) {
+      const key = String(day);
+      const prev = data.entries[key] ? Object.assign({}, data.entries[key]) : null;
+      delete data.entries[key];
+      applyLocalState(false);
+      playCoinSound(true);
+      triggerJarReaction(day, true);
+      if (!silent && prev) {
+        showToast('Day #' + day + ' restored (−' + fmtMoney(day) + ')', async () => {
+          await cutDayOnServer(day, null, prev.date, prev.note, false);
+        });
+      }
+      return;
+    }
     try {
       const res = await apiFetch('/api/savings/boxes/' + day, { method: 'DELETE' });
       applyServerState(res);
@@ -749,6 +884,12 @@
   }
 
   async function saveSettingsPatch(patch, toastMsg) {
+    if (localOnlyMode) {
+      data.settings = Object.assign({}, data.settings, patch, { goal: CLASSIC_GOAL });
+      applyLocalState(false);
+      if (toastMsg) showToast(toastMsg);
+      return;
+    }
     try {
       const merged = Object.assign({}, data.settings, patch);
       const res = await apiFetch('/api/savings/settings', {
@@ -818,13 +959,24 @@
     if (rangeFilter !== 'all') { const p = rangeFilter.split('-'); minN = Number(p[0]); maxN = Number(p[1]); }
 
     let winner;
-    try {
-      const res = await apiFetch('/api/savings/boxes/random?min=' + minN + '&max=' + maxN, { method: 'POST' });
-      winner = res.day;
-    } catch (err) {
-      isSpinning = false;
-      showToast(err.message);
-      return;
+    if (localOnlyMode) {
+      const candidates = [];
+      for (let i = minN; i <= maxN; i++) if (!data.entries[String(i)]) candidates.push(i);
+      if (candidates.length === 0) {
+        isSpinning = false;
+        showToast('Saare days is range mein already cut ho chuke hain!');
+        return;
+      }
+      winner = candidates[Math.floor(Math.random() * candidates.length)];
+    } else {
+      try {
+        const res = await apiFetch('/api/savings/boxes/random?min=' + minN + '&max=' + maxN, { method: 'POST' });
+        winner = res.day;
+      } catch (err) {
+        isSpinning = false;
+        showToast(err.message);
+        return;
+      }
     }
 
     // Play snappy slot reel animation
@@ -1036,6 +1188,17 @@
 
   document.getElementById('resetConfirmBtn').addEventListener('click', async () => {
     const backup = JSON.parse(JSON.stringify(data));
+    if (localOnlyMode) {
+      data.entries = {};
+      clearLocalMirror();
+      closeSettingsModal();
+      applyLocalState(true);
+      showToast('Jar emptied! All 365 days restored.', async () => {
+        data = backup;
+        applyLocalState(false);
+      });
+      return;
+    }
     try {
       const res = await apiFetch('/api/savings/reset', { method: 'POST' });
       clearLocalMirror();
