@@ -1,6 +1,11 @@
-// Leave empty ("") for same-origin deployment (localhost or Vercel /api rewrite).
-// After deploying Spring Boot on Render, set this to your Render URL, e.g. "https://coinjar-365-api.onrender.com"
-window.COINJAR_API_BASE = "";
+// Uses local Spring Boot on localhost, and Render backend everywhere else (e.g., Vercel).
+const isLocalHost =
+  window.location.hostname === "localhost" ||
+  window.location.hostname === "127.0.0.1";
+window.COINJAR_API_BASE = isLocalHost
+  ? ""
+  : "https://coinjar-365-api.onrender.com";
 
-// Set your exact LinkedIn profile URL (e.g. "https://www.linkedin.com/in/your-handle/")
-window.COINJAR_LINKEDIN_URL = "https://www.linkedin.com/in/kishan-tiwari-1891b9372/";
+// Kishan Tiwari's LinkedIn profile URL
+window.COINJAR_LINKEDIN_URL =
+  "https://www.linkedin.com/in/kishan-tiwari-1891b9372/";
